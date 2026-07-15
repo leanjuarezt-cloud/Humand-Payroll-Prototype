@@ -1,0 +1,753 @@
+<meta charset="utf-8">
+<title>Humand · Payroll — Prototipo MVP</title>
+<style>
+  :root{
+    --ink:#303036; --muted:#636271; --bg:#F4F5F7; --card:#FFFFFF; --line:#E9EAEE; --line-soft:#EEEFF2;
+    --primary:#496BE3; --primary-d:#3D5BC9; --ind-dark:#29317F; --ind-border:#C5D4F8; --ind-soft:#F1F4FD;
+    --ok-t:#1F622C; --ok-bg:#F5FDF6; --ok-br:#CFF6D5; --ok-strong:#2E9E5B;
+    --warn-t:#946300; --warn-bg:#FDFAEC; --warn-br:#FBEB9D;
+    --bad-t:#A8322A; --bad-bg:#FDF3F2; --bad-br:#F8CFCB;
+    --lav-bg:#EFEAFD; --lav-t:#5227CC;
+    --r:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font:14px/1.5 Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* ---------- Topbar ---------- */
+  .topbar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);height:56px;display:flex;align-items:center;gap:12px;padding:0 20px}
+  .burger{font-size:20px;color:var(--ink);padding:4px 6px;border-radius:8px}
+  .wordmark{font-size:24px;font-weight:500;letter-spacing:.5px;background:linear-gradient(90deg,#7CC9A0 0%,#57AFC4 55%,#6C63C8 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .chip-admin{font-size:12px;font-weight:600;background:var(--lav-bg);color:var(--lav-t);border-radius:16px;padding:3px 12px}
+  .chip-demo{font-size:12px;font-weight:600;background:var(--ind-soft);color:var(--ind-dark);border:1px solid var(--ind-border);border-radius:16px;padding:3px 12px;margin-left:8px;white-space:nowrap}
+  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+  .avatar-dot{width:34px;height:34px;border-radius:50%;background:var(--ind-soft);color:var(--ind-dark);display:grid;place-items:center;font-weight:600;font-size:13px}
+
+  .app{display:flex;min-height:calc(100vh - 56px)}
+
+  /* ---------- Sidebar ---------- */
+  .side{width:248px;flex:0 0 248px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 12px;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto}
+  .side .org{font-size:12px;color:var(--muted);padding:2px 12px 12px}
+  .side .org b{color:var(--ink)}
+  .nav-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:16px;color:var(--muted);font-size:14px;font-weight:600;margin-bottom:2px}
+  .nav-item:hover{background:#F7F8FA}
+  .nav-item.active{background:var(--ind-soft);color:var(--ink)}
+  .nav-item .ic{width:20px;text-align:center;filter:grayscale(1);opacity:.65;font-size:15px}
+  .nav-item.active .ic{filter:none;opacity:1}
+  .badge-new{margin-left:auto;font-size:11px;font-weight:600;background:var(--lav-bg);color:var(--lav-t);border-radius:16px;padding:2px 9px}
+  .side .foot{margin-top:auto;padding:12px 12px 4px;font-size:11px;color:var(--muted);border-top:1px solid var(--line)}
+
+  /* ---------- Main ---------- */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .content{padding:24px 28px 60px;max-width:1160px;width:100%;margin:0 auto}
+  .page-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
+  .page-head h1{font-size:22px;font-weight:600;color:var(--ink)}
+  .page-head p{font-size:14px;color:var(--muted);margin-top:2px}
+
+  /* module tabs */
+  .mtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+  .mtab{padding:10px 16px;font-size:14px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+  .mtab:hover{color:var(--ink)}
+  .mtab.active{color:var(--ink);border-bottom-color:var(--primary)}
+
+  .view{display:none}
+  .view.on{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.view.on{animation:none}}
+
+  /* cards & grids */
+  .grid{display:grid;gap:14px}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:2fr 1fr}
+  @media(max-width:980px){.g4,.g3{grid-template-columns:repeat(2,1fr)}.g2{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+  .kpi .lab{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .kpi .val{font-size:24px;font-weight:600;color:var(--ink)}
+  .kpi .sub{font-size:12px;color:var(--muted);margin-top:3px}
+  .kpi .sub .up{color:var(--ok-t);font-weight:600}
+  .kpi .sub .warn-t{color:var(--warn-t);font-weight:600}
+
+  h2.sec{font-size:16px;font-weight:600;color:var(--ink);margin:26px 0 12px}
+  h2.sec:first-child{margin-top:0}
+
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:16px;padding:3px 10px;white-space:nowrap;border:1px solid transparent}
+  .p-ok{background:var(--ok-bg);color:var(--ok-t);border-color:var(--ok-br)}
+  .p-warn{background:var(--warn-bg);color:var(--warn-t);border-color:var(--warn-br)}
+  .p-bad{background:var(--bad-bg);color:var(--bad-t);border-color:var(--bad-br)}
+  .p-blue{background:var(--ind-soft);color:var(--ind-dark);border-color:var(--ind-border)}
+  .p-grey{background:#F5F6F8;color:var(--muted);border-color:var(--line)}
+
+  .btn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:600;transition:background .15s}
+  .btn-p{background:var(--primary);color:#fff}
+  .btn-p:hover{background:var(--primary-d)}
+  .btn-p:disabled{background:#B9C4E8;cursor:not-allowed}
+  .btn-o{border:1px solid var(--ind-border);color:var(--ind-dark);background:#fff}
+  .btn-o:hover{background:var(--ind-soft)}
+  .btn-ok{background:var(--ok-strong);color:#fff}
+  .btn-ok:hover{background:#27874E}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{font-size:14px;font-weight:500;color:var(--ink);text-align:left;padding:10px 12px;background:#F5F6F8;white-space:nowrap}
+  th:first-child{border-radius:8px 0 0 8px}
+  th:last-child{border-radius:0 8px 8px 0}
+  td{padding:12px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .tr-click{cursor:pointer}
+  .tr-click:hover td{background:#F8F9FB}
+  td.r,th.r{text-align:right}
+  .tot td{font-weight:600;background:#F5F6F8;border-top:1px solid var(--line)}
+  .emp{display:flex;align-items:center;gap:10px}
+  .emp .av{width:32px;height:32px;border-radius:50%;flex:0 0 32px;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--ind-soft);color:var(--ind-dark)}
+  .emp small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+  .emp b, .emp div > :first-child{font-weight:600}
+  .scroll-x{overflow-x:auto}
+
+  /* stepper */
+  .stepper{display:flex;gap:0;margin-bottom:20px;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .step{flex:1;display:flex;align-items:center;gap:10px;padding:14px 16px;font-size:13px;color:var(--muted);border-right:1px solid var(--line);min-width:0}
+  .step:last-child{border-right:none}
+  .step .n{width:26px;height:26px;flex:0 0 26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:#F5F6F8;color:var(--muted)}
+  .step.cur{background:var(--ind-soft);color:var(--ink);font-weight:600}
+  .step.cur .n{background:var(--primary);color:#fff}
+  .step.done{color:var(--ok-t)}
+  .step.done .n{background:var(--ok-strong);color:#fff}
+  .step span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .stage{display:none}
+  .stage.on{display:block;animation:fade .25s ease}
+
+  .callout{background:var(--ind-soft);border-radius:var(--r);padding:14px 16px;font-size:14px;margin-bottom:16px}
+  .callout.w{background:var(--warn-bg)}
+  .callout.g{background:var(--ok-bg)}
+  .callout b{color:var(--ink)}
+
+  .src{font-size:11px;font-weight:600;color:var(--ind-dark);background:var(--ind-soft);border:1px solid var(--ind-border);border-radius:16px;padding:2px 9px;white-space:nowrap}
+  .src.man{color:var(--warn-t);background:var(--warn-bg);border-color:var(--warn-br)}
+
+  .actionbar{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:18px}
+  .actionbar .hint{font-size:13px;color:var(--muted);margin-right:auto}
+
+  /* calc animation */
+  .calcbox{text-align:center;padding:44px 20px}
+  .spinner{width:42px;height:42px;border-radius:50%;border:4px solid var(--ind-border);border-top-color:var(--primary);margin:0 auto 16px;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .checkbig{width:64px;height:64px;border-radius:50%;background:var(--ok-strong);color:#fff;display:grid;place-items:center;font-size:30px;margin:0 auto 14px}
+
+  /* vencimientos */
+  .venc{display:flex;flex-direction:column;gap:10px}
+  .venc-item{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+  .venc-item .d{width:48px;flex:0 0 48px;text-align:center;background:var(--ind-soft);border-radius:8px;padding:6px 0}
+  .venc-item .d b{display:block;font-size:16px;color:var(--ind-dark)}
+  .venc-item .d small{font-size:10px;text-transform:uppercase;color:var(--ind-dark);opacity:.7}
+  .venc-item p{font-size:13px}
+  .venc-item p b{font-weight:600}
+  .venc-item p small{color:var(--muted);display:block;font-size:12px}
+
+  /* salidas */
+  .out-card{display:flex;gap:14px;align-items:flex-start}
+  .out-card .fic{width:44px;height:44px;flex:0 0 44px;border-radius:10px;background:var(--ind-soft);display:grid;place-items:center;font-size:20px}
+  .out-card h3{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:3px}
+  .out-card p{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(48,48,54,.5);display:none;place-items:center;z-index:50;padding:20px}
+  .overlay.on{display:grid}
+  .modal{background:#fff;border-radius:14px;max-width:660px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 24px 64px rgba(48,48,54,.3)}
+  .modal-h{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+  .modal-h h3{font-size:16px;font-weight:600;color:var(--ink)}
+  .modal-h .x{margin-left:auto;font-size:18px;color:var(--muted);padding:4px 8px;border-radius:8px}
+  .modal-h .x:hover{background:var(--ind-soft)}
+  .modal-b{padding:18px 20px}
+  .recibo{border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+  .recibo .rh{background:var(--ind-dark);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+  .recibo .rh small{color:#C5D4F8;display:block;font-weight:400}
+  .recibo table th{background:#F5F6F8;font-size:13px;border-radius:0}
+  .recibo table td{padding:8px 14px;font-size:13px}
+  .recibo .neto td{background:var(--ind-soft);font-weight:600;font-size:15px;color:var(--ind-dark)}
+  .recibo .legal{padding:10px 16px;font-size:11px;color:var(--muted);background:#FAFBFC;border-top:1px solid var(--line)}
+
+  /* toast */
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;font-size:13px;padding:11px 20px;border-radius:8px;box-shadow:0 10px 30px rgba(48,48,54,.35);transition:transform .3s ease;z-index:99;white-space:nowrap}
+  .toast.on{transform:translateX(-50%) translateY(0)}
+
+  /* intro tour */
+  .tour{border:1px solid var(--ind-border);background:#F8FAFF;border-radius:var(--r);padding:16px 18px;margin-bottom:20px;display:flex;gap:14px;align-items:flex-start}
+  .tour .em{font-size:22px}
+  .tour h3{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px}
+  .tour p{font-size:13px;color:var(--muted)}
+  .tour .x{margin-left:auto;color:var(--muted);font-size:16px;padding:2px 8px;border-radius:8px}
+  .tour .x:hover{background:var(--ind-soft)}
+
+  .fs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 20px;margin-bottom:6px}
+  @media(max-width:980px){.fs-grid{grid-template-columns:repeat(2,1fr)}}
+  .fs .lab{font-size:12px;color:var(--muted);margin-bottom:2px}
+  .fs .val{font-size:15px;font-weight:600;color:var(--ink)}
+  .pob{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;margin-bottom:14px;font-size:13px;flex-wrap:wrap}
+  .pob b{font-weight:600}
+  .hist-ok{color:var(--ok-t);font-weight:600}
+  .delta-up{color:var(--warn-t);font-weight:600}
+  .delta-dn{color:var(--ind-dark);font-weight:600}
+  .why{font-size:12px;color:var(--muted)}
+
+  /* guided tour */
+  .tour-hl{position:fixed;z-index:60;border-radius:12px;box-shadow:0 0 0 9999px rgba(48,48,54,.55);pointer-events:none;transition:all .25s ease;border:2px solid #fff}
+  .tour-card{position:fixed;z-index:61;width:340px;max-width:calc(100vw - 32px);background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 12px 40px rgba(48,48,54,.35)}
+  .tour-card h4{font-size:15px;font-weight:600;color:var(--ink);margin-bottom:6px}
+  .tour-card p{font-size:13px;color:var(--muted);line-height:1.55}
+  .tour-foot{display:flex;align-items:center;margin-top:14px;gap:8px}
+  .tour-step{font-size:12px;color:var(--muted);margin-right:auto}
+
+  @media(max-width:760px){
+    .side{display:none}
+    .content{padding:16px 14px 50px}
+    .topbar{padding:0 14px}
+    .chip-demo{display:none}
+    .stepper{flex-wrap:wrap}
+    .step{flex:1 1 45%}
+  }
+  button:focus-visible,.tr-click:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+</style>
+
+<!-- ============ TOPBAR ============ -->
+<header class="topbar">
+  <span class="burger">☰</span>
+  <span class="wordmark">humand</span>
+  <span class="chip-admin">Admin</span>
+  <span class="chip-demo">🧪 Prototipo MVP · Challenge PM · datos ficticios</span>
+  <div class="right">
+    <span>Leandro T. — Admin RRHH</span>
+    <div class="avatar-dot">LT</div>
+  </div>
+</header>
+
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="side">
+    <div class="org">Comunidad · <b>Mandarine Travel</b></div>
+    <button class="nav-item" onclick="offScope()"><span class="ic">📊</span> Estadísticas</button>
+    <button class="nav-item" onclick="offScope()"><span class="ic">👥</span> Usuarios</button>
+    <button class="nav-item" onclick="offScope()"><span class="ic">🗂️</span> Documentos personales</button>
+    <button class="nav-item" onclick="offScope()"><span class="ic">🌴</span> Vacaciones y permisos</button>
+    <button class="nav-item" onclick="offScope()"><span class="ic">⏱️</span> Control de asistencia</button>
+    <button class="nav-item" onclick="offScope()"><span class="ic">📅</span> Horarios laborales</button>
+    <button class="nav-item" onclick="offScope()"><span class="ic">📋</span> Formularios y Trámites</button>
+    <button class="nav-item active"><span class="ic">🧾</span> Payroll <span class="badge-new">MVP</span></button>
+    <button class="nav-item" onclick="offScope()"><span class="ic">⚙️</span> Ajustes</button>
+    <div class="foot">Prototipo — Challenge PM<br>Leandro Teitelman · 2026</div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <div class="content">
+
+      <div class="page-head">
+        <div>
+          <h1>Payroll</h1>
+          <p>Gestioná el ciclo completo de la nómina: novedades, cálculo, aprobación, recibos y salidas legales.</p>
+        </div>
+      </div>
+
+      <div class="tour" id="tour">
+        <div class="em">👋</div>
+        <div>
+          <h3>Recorrido sugerido</h3>
+          <p><b>Resumen</b> → botón <b>“Continuar corrida de julio”</b> → confirmá las 2 novedades pendientes → ejecutá el cálculo → revisá las variaciones (hacé clic en un empleado para ver su recibo) → aprobá y cerrá el período → mirá las <b>Salidas legales</b>.</p>
+          <button class="btn btn-o" style="margin-top:10px;padding:6px 12px;font-size:13px" onclick="startTour()">Ver recorrido guiado</button>
+        </div>
+        <button class="x" onclick="document.getElementById('tour').style.display='none'" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="mtabs">
+        <button class="mtab active" data-v="dash" onclick="go('dash')">Resumen</button>
+        <button class="mtab" data-v="run" onclick="go('run')">Corrida · Julio 2026</button>
+        <button class="mtab" data-v="ficha" onclick="go('ficha')">Ficha salarial</button>
+        <button class="mtab" data-v="out" onclick="go('out')">Salidas legales</button>
+        <button class="mtab" data-v="conf" onclick="go('conf')">Convenios y parámetros</button>
+      </div>
+
+      <!-- ============ VIEW: DASHBOARD ============ -->
+      <section class="view on" id="v-dash">
+        <div class="grid g4">
+          <div class="card kpi"><div class="lab">Empleados a liquidar</div><div class="val num">142</div><div class="sub">128 CCT 130/75 · 14 fuera de convenio</div></div>
+          <div class="card kpi" id="card-nov"><div class="lab">Novedades del período</div><div class="val num" id="kpi-nov">8</div><div class="sub"><span id="kpi-nov-sub"><span class="warn-t">2 pendientes de confirmar</span> · 6 automáticas</span></div></div>
+          <div class="card kpi"><div class="lab">Costo laboral estimado</div><div class="val num">$ 312,4 M</div><div class="sub"><span class="up">+3,1%</span> vs junio — paritaria Comercio</div></div>
+          <div class="card kpi"><div class="lab">Recibos firmados (junio)</div><div class="val num">96%</div><div class="sub">137/142 en menos de 72 h</div></div>
+        </div>
+
+        <div class="grid g2" style="margin-top:14px">
+          <div class="card">
+            <h2 class="sec">Período actual — Julio 2026</h2>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Estado: <span class="pill p-warn" id="dash-state">● En curso — paso <span id="dash-step">1</span> de 5</span></p>
+            <div class="callout" id="callout-paritaria"><b>Escala CCT 130/75 actualizada.</b> El acuerdo paritario de julio (+3,1%) ya está aplicado en los parámetros. Mantenido por Humand — no tenés que cargar nada. <span class="pill p-ok">✓ hace 2 días</span></div>
+            <button class="btn btn-p" id="dash-cta" onclick="go('run')">Continuar corrida de julio →</button>
+            <h2 class="sec">Historial</h2>
+            <div class="scroll-x"><table>
+              <thead><tr><th>Período</th><th>Estado</th><th class="r">Empleados</th><th class="r">Neto total</th><th class="r">Cerrado</th></tr></thead>
+              <tbody>
+                <tr><td>Junio 2026 (+ SAC)</td><td><span class="hist-ok">✓ Cerrado</span></td><td class="r num">141</td><td class="r num">$ 298,1 M</td><td class="r">27/06 · 16:40</td></tr>
+                <tr><td>Mayo 2026</td><td><span class="hist-ok">✓ Cerrado</span></td><td class="r num">139</td><td class="r num">$ 214,9 M</td><td class="r">28/05 · 11:05</td></tr>
+                <tr><td>Abril 2026</td><td><span class="hist-ok">✓ Cerrado</span></td><td class="r num">138</td><td class="r num">$ 209,3 M</td><td class="r">28/04 · 15:22</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <div class="card">
+            <h2 class="sec">Próximos vencimientos</h2>
+            <div class="venc">
+              <div class="venc-item"><div class="d"><b>31</b><small>Jul</small></div><p><b>Pago de haberes</b><small>Art. 128 LCT — hasta el 4º día hábil de agosto</small></p></div>
+              <div class="venc-item"><div class="d"><b>07</b><small>Ago</small></div><p><b>Archivo bancario de acreditación</b><small>Banco Galicia — cuentas sueldo</small></p></div>
+              <div class="venc-item"><div class="d"><b>10</b><small>Ago</small></div><p><b>DDJJ F.931 — ARCA</b><small>Aportes y contribuciones · CUIT terminado en 3</small></p></div>
+              <div class="venc-item"><div class="d"><b>12</b><small>Ago</small></div><p><b>Libro de Sueldos Digital</b><small>Se genera desde esta corrida — sin carga extra</small></p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: CORRIDA ============ -->
+      <section class="view" id="v-run">
+        <div class="stepper" id="stepper">
+          <div class="step cur" data-s="1"><div class="n">1</div><span>Novedades</span></div>
+          <div class="step" data-s="2"><div class="n">2</div><span>Cálculo</span></div>
+          <div class="step" data-s="3"><div class="n">3</div><span>Revisión</span></div>
+          <div class="step" data-s="4"><div class="n">4</div><span>Aprobación</span></div>
+          <div class="step" data-s="5"><div class="n">5</div><span>Cierre</span></div>
+        </div>
+
+        <!-- STAGE 1: NOVEDADES -->
+        <div class="stage on" id="st-1">
+          <div class="pob">
+            <span>Población de la corrida: <b>Toda la organización · 142 empleados</b></span>
+            <span class="pill p-blue">definida con Segmentación de Humand</span>
+            <span style="color:var(--muted)">También se puede liquidar un segmento: por convenio, sede, razón social o tipo de corrida (SAC, final, ajuste).</span>
+          </div>
+          <div class="callout"><b>6 de 8 novedades llegaron solas.</b> Ausencias, turnos, vacaciones y altas/bajas se importan automáticamente de los módulos de Humand que ya usás. Solo confirmá las 2 cargadas a mano.</div>
+          <div class="card">
+            <div class="scroll-x"><table>
+              <thead><tr><th>Empleado</th><th>Novedad</th><th>Origen</th><th>Impacto</th><th class="r">Estado</th></tr></thead>
+              <tbody>
+                <tr><td><div class="emp"><div class="av">SA</div><div><b>Sofía Aguirre</b><small>Vendedor B · CCT 130/75</small></div></div></td><td>12 h extra 50% · 4 h extra 100%</td><td><span class="src">Auto · Control de asistencia</span></td><td>+ Haberes variables</td><td class="r"><span class="pill p-ok">✓ Lista</span></td></tr>
+                <tr><td><div class="emp"><div class="av">CD</div><div><b>Carla Domínguez</b><small>Vendedor D · CCT 130/75</small></div></div></td><td>Licencia enfermedad — 5 días (certificado aprobado)</td><td><span class="src">Auto · Vacaciones y permisos</span></td><td>Sin descuento (art. 208 LCT)</td><td class="r"><span class="pill p-ok">✓ Lista</span></td></tr>
+                <tr><td><div class="emp"><div class="av">RJ</div><div><b>Renata Juárez</b><small>Administrativo D · CCT 130/75</small></div></div></td><td>Vacaciones 14 días (10/07 – 23/07)</td><td><span class="src">Auto · Vacaciones y permisos</span></td><td>Plus vacacional (divisor 25)</td><td class="r"><span class="pill p-ok">✓ Lista</span></td></tr>
+                <tr><td><div class="emp"><div class="av">TK</div><div><b>Tomás Kessler</b><small>Vendedor C · CCT 130/75</small></div></div></td><td>2 ausencias injustificadas</td><td><span class="src">Auto · Control de asistencia</span></td><td>Descuento días + pierde presentismo</td><td class="r"><span class="pill p-ok">✓ Lista</span></td></tr>
+                <tr><td><div class="emp"><div class="av">LF</div><div><b>Lucía Fernández</b><small>Administrativo A · CCT 130/75</small></div></div></td><td>Alta 15/07 — ingreso</td><td><span class="src">Auto · Usuarios</span></td><td>Liquidación proporcional</td><td class="r"><span class="pill p-ok">✓ Lista</span></td></tr>
+                <tr><td><div class="emp"><div class="av">JI</div><div><b>Julián Ibáñez</b><small>Cajero B · CCT 130/75</small></div></div></td><td>Baja 20/07 — renuncia</td><td><span class="src">Auto · Usuarios</span></td><td><span class="pill p-warn">Liquidación final asistida</span></td><td class="r"><span class="pill p-ok">✓ Lista</span></td></tr>
+                <tr id="nov-a"><td><div class="emp"><div class="av">NG</div><div><b>Nahuel Gómez</b><small>Vendedor A · CCT 130/75</small></div></div></td><td>Premio ventas Q2 — $ 180.000</td><td><span class="src man">Manual · RRHH</span></td><td>+ Remunerativo</td><td class="r"><button class="btn btn-o" style="padding:6px 14px;font-size:13px" onclick="confirmNov(this)">Confirmar</button></td></tr>
+                <tr id="nov-b"><td><div class="emp"><div class="av">EV</div><div><b>Equipo Ventas (4)</b><small>Comisiones julio — planilla importada</small></div></div></td><td>Comisiones s/ ventas del mes</td><td><span class="src man">Manual · Import</span></td><td>+ Remunerativo variable</td><td class="r"><button class="btn btn-o" style="padding:6px 14px;font-size:13px" onclick="confirmNov(this)">Confirmar</button></td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <div class="actionbar">
+            <span class="hint" id="hint-1">Confirmá las 2 novedades manuales para continuar.</span>
+            <button class="btn btn-p" id="btn-s1" disabled onclick="toStep(2)">Cerrar novedades y calcular →</button>
+          </div>
+        </div>
+
+        <!-- STAGE 2: CALCULO -->
+        <div class="stage" id="st-2">
+          <div class="card calcbox" id="calcbox">
+            <div class="spinner" id="calc-spin" style="display:none"></div>
+            <div id="calc-idle">
+              <div style="font-size:40px;margin-bottom:10px">🧮</div>
+              <h2 class="sec" style="margin:0 0 6px">Todo listo para calcular Julio 2026</h2>
+              <p style="color:var(--muted);font-size:13px;max-width:520px;margin:0 auto 18px">142 empleados · 8 novedades aplicadas · escala CCT 130/75 vigente (acuerdo Jul-26) · tablas de Ganancias y topes actualizados por Humand.</p>
+              <button class="btn btn-p" onclick="runCalc()">Ejecutar cálculo</button>
+            </div>
+            <div id="calc-msg" style="display:none;color:var(--muted);font-size:13px">Calculando haberes, retenciones y contribuciones…</div>
+          </div>
+        </div>
+
+        <!-- STAGE 3: REVISION -->
+        <div class="stage" id="st-3">
+          <div class="grid g3" style="margin-bottom:14px">
+            <div class="card kpi"><div class="lab">Validaciones</div><div class="val" style="color:var(--ok-t)">140 ✓</div><div class="sub">sin observaciones</div></div>
+            <div class="card kpi"><div class="lab">Advertencias</div><div class="val" style="color:var(--warn-t)">2 ⚠</div><div class="sub">requieren revisión — no bloquean</div></div>
+            <div class="card kpi"><div class="lab">Errores bloqueantes</div><div class="val num" style="color:var(--ok-t)">0</div><div class="sub">netos negativos / topes: ninguno</div></div>
+          </div>
+          <div class="callout w"><b>2 advertencias:</b> Nahuel Gómez — embargo ajustado al tope legal de embargabilidad · Julián Ibáñez — liquidación final por renuncia: revisá los conceptos con la guía antes de aprobar (clic en su fila).</div>
+          <div class="card">
+            <h2 class="sec">Comparador vs. junio — cada variación, explicada <span class="pill p-blue" style="margin-left:6px">clic en un empleado para ver su recibo</span></h2>
+            <div class="scroll-x"><table>
+              <thead><tr><th>Empleado</th><th class="r">Bruto</th><th class="r">Deducciones</th><th class="r">Neto</th><th class="r">Δ vs jun</th><th>Motivo de la variación</th><th></th></tr></thead>
+              <tbody id="rev-body"></tbody>
+            </table></div>
+          </div>
+          <div class="actionbar">
+            <span class="hint">Mostrando 10 de 142 — la vista completa filtra por área, convenio y tipo de alerta.</span>
+            <button class="btn btn-p" onclick="toStep(4)">Enviar a aprobación →</button>
+          </div>
+        </div>
+
+        <!-- STAGE 4: APROBACION -->
+        <div class="stage" id="st-4">
+          <div class="grid g3" style="margin-bottom:14px">
+            <div class="card kpi"><div class="lab">Neto a acreditar</div><div class="val num">$ 228,7 M</div><div class="sub">142 empleados · 2 bancos</div></div>
+            <div class="card kpi"><div class="lab">Cargas sociales (F.931)</div><div class="val num">$ 83,7 M</div><div class="sub">aportes + contribuciones + ART</div></div>
+            <div class="card kpi"><div class="lab">Costo laboral total</div><div class="val num">$ 312,4 M</div><div class="sub"><span class="up">+3,1%</span> vs junio — explicado por paritaria</div></div>
+          </div>
+          <div class="card">
+            <h2 class="sec">Circuito de aprobación</h2>
+            <div class="scroll-x"><table>
+              <thead><tr><th>Rol</th><th>Aprobador</th><th>Alcance</th><th class="r">Estado</th></tr></thead>
+              <tbody>
+                <tr><td>RRHH</td><td><div class="emp"><div class="av">LT</div><div><b>Leandro Teitelman</b></div></div></td><td>Novedades y cálculo</td><td class="r"><span class="pill p-ok">✓ Aprobado</span></td></tr>
+                <tr><td>Finanzas</td><td><div class="emp"><div class="av">MR</div><div><b>Marina Ruiz</b></div></div></td><td>Neto a acreditar y costo total</td><td class="r"><span class="pill p-warn" id="fin-state">● Pendiente</span></td></tr>
+              </tbody>
+            </table></div>
+            <div class="callout" style="margin-top:14px"><b>Al cerrar:</b> se emiten los 142 recibos y se envían a firma digital, se generan F.931, Libro de Sueldos Digital, archivo bancario y asiento contable. El período queda auditado e inmodificable (las correcciones van por ajuste en agosto).</div>
+          </div>
+          <div class="actionbar">
+            <span class="hint">Simulando la aprobación de Finanzas para la demo.</span>
+            <button class="btn btn-ok" onclick="closeRun(this)">Aprobar y cerrar Julio 2026 ✓</button>
+          </div>
+        </div>
+
+        <!-- STAGE 5: CIERRE -->
+        <div class="stage" id="st-5">
+          <div class="card calcbox">
+            <div class="checkbig">✓</div>
+            <h2 class="sec" style="margin:0 0 6px">Julio 2026 cerrado</h2>
+            <p style="color:var(--muted);font-size:13px;max-width:560px;margin:0 auto 6px">Cerrado el 28/07 a las 14:32 por Marina Ruiz (Finanzas) — 4 días antes del vencimiento legal.</p>
+            <p style="font-size:13px;margin-bottom:20px"><span class="pill p-ok">142 recibos enviados a firma</span> &nbsp;<span class="pill p-ok">4 archivos legales generados</span></p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+              <button class="btn btn-p" onclick="go('out')">Ver salidas legales →</button>
+              <button class="btn btn-o" onclick="go('dash')">Volver al resumen</button>
+            </div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <h2 class="sec">Ciclo completo — dónde quedó cada cosa</h2>
+            <div class="scroll-x"><table>
+              <tbody>
+                <tr><td>🧾 Recibos con firma digital</td><td>Módulo <b>Documentos personales</b> de Humand — el empleado firma desde la app, como ya lo hace hoy</td><td class="r"><span class="pill p-ok">✓ Enviados</span></td></tr>
+                <tr><td>📤 F.931 / SICOSS</td><td>TXT listo para importar en ARCA — vence 10/08</td><td class="r"><span class="pill p-ok">✓ Generado</span></td></tr>
+                <tr><td>📚 Libro de Sueldos Digital</td><td>Generado desde los mismos datos de la corrida — mapeo 1:1</td><td class="r"><span class="pill p-ok">✓ Generado</span></td></tr>
+                <tr><td>🏦 Acreditación bancaria</td><td>Galicia (118) y Santander (24) — neto $ 228,7 M</td><td class="r"><span class="pill p-ok">✓ Generado</span></td></tr>
+                <tr><td>📒 Asiento contable</td><td>CSV con cuentas de sueldos, cargas y provisiones (SAC / vacaciones)</td><td class="r"><span class="pill p-ok">✓ Generado</span></td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: FICHA SALARIAL ============ -->
+      <section class="view" id="v-ficha">
+        <div class="callout"><b>La ficha salarial extiende el legajo de Usuarios</b> con campos tipados y validados: encuadre contra tablas, CBU con verificación y datos impositivos. Visible solo para roles con permiso de compensación. En el producto real se accede desde el perfil del empleado — acá se muestra un ejemplo.</div>
+        <div class="card" id="ficha-card">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap">
+            <div class="emp"><div class="av" style="width:40px;height:40px;flex-basis:40px;font-size:14px">SA</div><div><b style="font-size:16px">Sofía Aguirre</b><small>Legajo 100 · CUIL 27-XX.XXX.XXX-4 · Ingreso 03/2020</small></div></div>
+            <span class="pill p-ok" style="margin-left:auto">✓ Ficha completa y validada</span>
+          </div>
+          <h2 class="sec">Encuadre</h2>
+          <div class="fs-grid">
+            <div class="fs"><div class="lab">Convenio</div><div class="val">CCT 130/75 — Comercio</div></div>
+            <div class="fs"><div class="lab">Categoría</div><div class="val">Vendedor B</div></div>
+            <div class="fs"><div class="lab">Modalidad y jornada</div><div class="val">Tiempo indeterminado · Completa</div></div>
+            <div class="fs"><div class="lab">Obra social</div><div class="val">OSECAC</div></div>
+            <div class="fs"><div class="lab">Sindicato</div><div class="val">FAECYS — afiliada</div></div>
+            <div class="fs"><div class="lab">Zona / sede</div><div class="val">CABA — Casa central</div></div>
+          </div>
+          <h2 class="sec">Remuneración</h2>
+          <div class="fs-grid">
+            <div class="fs"><div class="lab">Sueldo básico</div><div class="val num">$ 1.694.000 <span class="pill p-blue" style="margin-left:6px">según escala · lo mantiene Humand</span></div></div>
+            <div class="fs"><div class="lab">Antigüedad</div><div class="val">1% por año × 6 años</div></div>
+            <div class="fs"><div class="lab">Adicionales habituales</div><div class="val">Presentismo 8,33% · Comisiones por ventas</div></div>
+          </div>
+          <h2 class="sec">Impositivo y pago</h2>
+          <div class="fs-grid">
+            <div class="fs"><div class="lab">SiRADIG (F.572)</div><div class="val">Importado 01/07 <span class="pill p-ok" style="margin-left:6px">✓ al día</span></div></div>
+            <div class="fs"><div class="lab">Deducciones declaradas</div><div class="val">Cargas de familia (1) · Alquiler</div></div>
+            <div class="fs"><div class="lab">Embargos</div><div class="val">Sin embargos vigentes</div></div>
+            <div class="fs"><div class="lab">Cuenta sueldo</div><div class="val num">CBU 0070 0999 ···· 4321</div></div>
+            <div class="fs"><div class="lab">Banco</div><div class="val">Banco Galicia</div></div>
+            <div class="fs"><div class="lab">Acumulados iniciales</div><div class="val">Migrados 06/2026 <span class="pill p-ok" style="margin-left:6px">✓ validados</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: SALIDAS ============ -->
+      <section class="view" id="v-out">
+        <div class="callout" id="out-lockmsg"><b>Las salidas se habilitan al cerrar el período.</b> Completá la corrida de julio para generarlas — o miralas ya cerradas si venís del paso 5.</div>
+        <div class="grid g4" id="out-grid">
+          <div class="card out-card"><div class="fic">📤</div><div><h3>F.931 / SICOSS</h3><p>DDJJ de aportes y contribuciones. TXT para importar en ARCA. Vence 10/08.</p><button class="btn btn-o" onclick="dl('f931')">Descargar TXT</button></div></div>
+          <div class="card out-card"><div class="fic">📚</div><div><h3>Libro de Sueldos Digital</h3><p>Hojas móviles digitales generadas desde la corrida cerrada. Sin doble carga.</p><button class="btn btn-o" onclick="dl('lsd')">Descargar</button></div></div>
+          <div class="card out-card"><div class="fic">🏦</div><div><h3>Archivo bancario</h3><p>Acreditación en cuentas sueldo. Galicia (118) · Santander (24).</p><button class="btn btn-o" onclick="dl('banco')">Descargar TXT</button></div></div>
+          <div class="card out-card"><div class="fic">📒</div><div><h3>Asiento contable</h3><p>CSV: sueldos, cargas sociales y provisiones de SAC y vacaciones.</p><button class="btn btn-o" onclick="dl('asiento')">Descargar CSV</button></div></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h2 class="sec">Firma de recibos — Julio 2026 <span class="pill p-blue">vía módulo Documentos personales</span></h2>
+          <div class="scroll-x"><table>
+            <thead><tr><th>Estado</th><th class="r">Recibos</th><th class="r">% del total</th></tr></thead>
+            <tbody id="firmas">
+              <tr><td><span class="pill p-ok">Firmados</span></td><td class="r num">109</td><td class="r num">77%</td></tr>
+              <tr><td><span class="pill p-warn">Pendientes (&lt; 72 h)</span></td><td class="r num">31</td><td class="r num">22%</td></tr>
+              <tr><td><span class="pill p-bad">Con reclamo</span></td><td class="r num">2</td><td class="r num">1%</td></tr>
+            </tbody>
+          </table></div>
+          <p style="font-size:12.5px;color:var(--muted);margin-top:10px">Los reclamos abren una solicitud en el Portal de servicios de Humand, con el recibo como contexto — sin mails ni tickets externos.</p>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: CONFIG ============ -->
+      <section class="view" id="v-conf">
+        <div class="callout"><b>Compliance as a service:</b> Humand mantiene escalas, topes y tablas legales. SLA de actualización: 72 h desde la publicación oficial. Tu equipo no carga parámetros.</div>
+        <div class="grid g2">
+          <div class="card">
+            <h2 class="sec">Encuadres activos</h2>
+            <div class="scroll-x"><table>
+              <thead><tr><th>Convenio / régimen</th><th class="r">Empleados</th><th>Escala vigente</th><th class="r">Estado</th></tr></thead>
+              <tbody>
+                <tr><td><b>CCT 130/75</b> — Empleados de Comercio<br><span class="why">Categorías: Administrativo A–F · Vendedor A–D · Cajero A–C</span></td><td class="r num">128</td><td>Acuerdo Jul-2026 (+3,1%)</td><td class="r"><span class="pill p-ok">✓ Al día</span></td></tr>
+                <tr><td><b>Fuera de convenio</b><br><span class="why">Sueldo pactado + Ganancias 4ª cat. (SiRADIG importado)</span></td><td class="r num">14</td><td>Tablas ARCA Jul-2026</td><td class="r"><span class="pill p-ok">✓ Al día</span></td></tr>
+                <tr style="opacity:.55"><td><b>Próximos packs</b> — se priorizan por demanda de la base<br><span class="why">Gastronómicos (389/04) · UOCRA (76/75) · Sanidad (122/75)</span></td><td class="r">-</td><td>Fase 2</td><td class="r"><span class="pill p-grey">Roadmap</span></td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <div class="card">
+            <h2 class="sec">Parámetros mantenidos por Humand</h2>
+            <div class="scroll-x"><table>
+              <tbody>
+                <tr><td>Escalas CCT 130/75</td><td class="r"><span class="pill p-ok">✓ 26/07</span></td></tr>
+                <tr><td>Tablas Ganancias 4ª cat. + deducciones</td><td class="r"><span class="pill p-ok">✓ 01/07</span></td></tr>
+                <tr><td>Topes previsionales y SMVM</td><td class="r"><span class="pill p-ok">✓ 01/07</span></td></tr>
+                <tr><td>Alícuotas contribuciones + ART</td><td class="r"><span class="pill p-ok">✓ 01/07</span></td></tr>
+                <tr><td>Formatos F.931 / LSD / bancos</td><td class="r"><span class="pill p-ok">✓ validados</span></td></tr>
+              </tbody>
+            </table></div>
+            <h2 class="sec">Circuito de aprobación</h2>
+            <p style="font-size:13px;color:var(--muted)">RRHH (novedades y cálculo) → Finanzas (montos). Editable por cliente, con mínimo un aprobador.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL RECIBO ============ -->
+<div class="overlay" id="ov" onclick="if(event.target===this)hideModal()">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Recibo de haberes">
+    <div class="modal-h"><h3 id="m-title">Recibo de haberes</h3><button class="x" onclick="hideModal()" aria-label="Cerrar">✕</button></div>
+    <div class="modal-b">
+      <div class="recibo">
+        <div class="rh">
+          <div><b>Mandarine Travel S.A.</b><small>CUIT 30-71234567-3 · Av. Corrientes 1234, CABA</small></div>
+          <div style="text-align:right"><b id="m-period">Julio 2026 — mensual</b><small>Recibo original · Ley 20.744 art. 140</small></div>
+        </div>
+        <div style="padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px" id="m-emp"></div>
+        <table id="m-rows"></table>
+        <div class="legal">Recibí conforme el importe neto indicado, en depósito en cuenta sueldo. Firma digital del trabajador vía Humand (Res. MTEySS recibo digital). Duplicado disponible en la app. — <b>Documento de demostración con datos ficticios.</b></div>
+      </div>
+      <div class="actionbar" style="margin-top:14px">
+        <span class="hint">El recibo se firma desde la app del empleado, como cualquier documento de Humand.</span>
+        <button class="btn btn-p" onclick="hideModal();toast('Recibo incluido en el lote de firma ✓')">Enviar a firma</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---------- data ----------
+  const $ = (s)=>document.querySelector(s);
+  const fmt = new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0});
+  const EMP = [
+    {i:'SA',n:'Sofía Aguirre',c:'Vendedor B · CCT 130/75',b:2214300,d:398574,delta:'+9,4%',up:1,why:'Horas extra (12 h 50% + 4 h 100%) + paritaria',
+      rows:[['Sueldo básico Vendedor B',1694000],['Antigüedad 1% × 6 años',101640],['Presentismo 8,33% (art. 40 CCT)',149567],['Horas extra 50% (12 h)',152460],['Horas extra 100% (4 h)',67760],['Comisiones julio',48873]],
+      ded:[['Jubilación 11%',-243573],['Ley 19.032 (INSSJP) 3%',-66429],['Obra social (OSECAC) 3%',-66429],['Cuota sindical FAECYS 2%',-44286],['Aporte art. 100 CCT 0,5%',-11072]]},
+    {i:'MB',n:'Martín Barrios',c:'Administrativo C · CCT 130/75',b:1876400,d:337752,delta:'+3,1%',up:1,why:'Paritaria Comercio Jul-26'},
+    {i:'CD',n:'Carla Domínguez',c:'Vendedor D · CCT 130/75',b:2093100,d:376758,delta:'+3,1%',up:1,why:'Paritaria · licencia paga s/ art. 208 (sin descuento)'},
+    {i:'DE',n:'Diego Esposito',c:'Fuera de convenio · Gerente Comercial',b:5842000,d:1694180,delta:'+3,4%',up:1,why:'Ajuste pactado + retención Ganancias (SiRADIG al día)'},
+    {i:'LF',n:'Lucía Fernández',c:'Administrativo A · CCT 130/75',b:824600,d:148428,delta:'Alta',up:0,why:'Ingreso 15/07 — liquidación proporcional (12 días)'},
+    {i:'NG',n:'Nahuel Gómez',c:'Vendedor A · CCT 130/75',b:1998200,d:558676,delta:'+14,2%',up:1,why:'⚠ Premio Q2 + embargo ajustado a tope legal',warn:1},
+    {i:'VH',n:'Valentina Herrera',c:'Fuera de convenio · Analista Sr.',b:3120000,d:849120,delta:'+3,4%',up:1,why:'Ajuste pactado fuera de convenio'},
+    {i:'JI',n:'Julián Ibáñez',c:'Cajero B · CCT 130/75',b:2433100,d:316348,delta:'Final',up:0,why:'⚠ Baja 20/07 (renuncia) — liquidación final asistida',warn:1,final:1},
+    {i:'RJ',n:'Renata Juárez',c:'Administrativo D · CCT 130/75',b:2087300,d:375714,delta:'+6,8%',up:1,why:'Plus vacacional 14 días (divisor 25) + paritaria'},
+    {i:'TK',n:'Tomás Kessler',c:'Vendedor C · CCT 130/75',b:1789900,d:322182,delta:'−5,9%',up:0,dn:1,why:'2 ausencias injustificadas — pierde presentismo'},
+  ];
+
+  // ---------- views ----------
+  function go(v){
+    document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+    $('#v-'+v).classList.add('on');
+    document.querySelectorAll('.mtab').forEach(x=>x.classList.toggle('active',x.dataset.v===v));
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function offScope(){toast('Módulo existente de Humand — fuera del alcance de este prototipo 🙂')}
+
+  // ---------- wizard ----------
+  let confirmed=0, closed=false;
+  function confirmNov(btn){
+    const cell=btn.parentElement; cell.innerHTML='<span class="pill p-ok">✓ Confirmada</span>';
+    confirmed++;
+    if(confirmed>=2){
+      $('#btn-s1').disabled=false;
+      $('#hint-1').textContent='Novedades completas: 8/8 listas.';
+      $('#kpi-nov-sub').innerHTML='<span class="up">8/8 confirmadas</span> · 6 automáticas';
+      toast('Novedad confirmada ✓');
+    } else { toast('Novedad confirmada — falta 1'); }
+  }
+  function toStep(n){
+    document.querySelectorAll('.stage').forEach(x=>x.classList.remove('on'));
+    $('#st-'+n).classList.add('on');
+    document.querySelectorAll('#stepper .step').forEach(s=>{
+      const k=+s.dataset.s;
+      s.classList.toggle('cur',k===n);
+      s.classList.toggle('done',k<n||closed);
+    });
+    $('#dash-step').textContent=Math.min(n,5);
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function runCalc(){
+    $('#calc-idle').style.display='none';
+    $('#calc-spin').style.display='block';
+    $('#calc-msg').style.display='block';
+    const msgs=['Calculando haberes y adicionales de convenio…','Aplicando retenciones y Ganancias 4ª categoría…','Ejecutando 140 validaciones automáticas…'];
+    let k=0;
+    const t=setInterval(()=>{ k++; if(k<msgs.length){$('#calc-msg').textContent=msgs[k];} },650);
+    setTimeout(()=>{clearInterval(t); buildReview(); toStep(3); toast('Cálculo completo: 142 empleados en 6 segundos');
+      $('#calc-idle').style.display='block';$('#calc-spin').style.display='none';$('#calc-msg').style.display='none';},2000);
+  }
+  function buildReview(){
+    const tb=$('#rev-body'); tb.innerHTML='';
+    let B=0,D=0;
+    EMP.forEach((e,ix)=>{
+      B+=e.b; D+=e.d;
+      const tr=document.createElement('tr');
+      tr.className='tr-click'; tr.tabIndex=0;
+      tr.innerHTML=`<td><div class="emp"><div class="av">${e.i}</div><div><b>${e.n}</b><small>${e.c}</small></div></div></td>
+        <td class="r num">${fmt.format(e.b)}</td><td class="r num">${fmt.format(e.d)}</td>
+        <td class="r num"><b>${fmt.format(e.b-e.d)}</b></td>
+        <td class="r"><span class="${e.dn?'delta-dn':(e.up?'delta-up':'')}">${e.delta}</span></td>
+        <td class="why">${e.why}</td>
+        <td class="r">${e.warn?'<span class="pill p-warn">⚠</span>':'<span class="pill p-ok">✓</span>'}</td>`;
+      tr.onclick=()=>showRecibo(ix);
+      tr.onkeydown=(ev)=>{if(ev.key==='Enter')showRecibo(ix)};
+      tb.appendChild(tr);
+    });
+    const tot=document.createElement('tr'); tot.className='tot';
+    tot.innerHTML=`<td>Total mostrado (10 de 142)</td><td class="r num">${fmt.format(B)}</td><td class="r num">${fmt.format(D)}</td><td class="r num">${fmt.format(B-D)}</td><td></td><td></td><td></td>`;
+    tb.appendChild(tot);
+  }
+  function closeRun(btn){
+    $('#fin-state').outerHTML='<span class="pill p-ok">✓ Aprobado</span>';
+    btn.disabled=true; btn.textContent='Cerrando…';
+    setTimeout(()=>{
+      closed=true; toStep(5);
+      $('#dash-state').outerHTML='<span class="pill p-ok" id="dash-state">✓ Cerrado — 28/07 14:32</span>';
+      $('#dash-cta').textContent='Ver corrida cerrada →';
+      $('#out-lockmsg').className='callout g';
+      $('#out-lockmsg').innerHTML='<b>Julio 2026 cerrado.</b> Archivos generados desde la corrida auditada — descargalos o presentalos directo.';
+      toast('Período cerrado — recibos y archivos legales generados ✓');
+    },900);
+  }
+
+  // ---------- recibo modal ----------
+  function showRecibo(ix){
+    const e=EMP[ix];
+    if(e.final){ showFinal(e); return; }
+    $('#m-period').textContent='Julio 2026 — mensual';
+    $('#m-title').textContent='Recibo de haberes — '+e.n;
+    $('#m-emp').innerHTML=`<b>${e.n}</b> · ${e.c} &nbsp;·&nbsp; CUIL 27-XX.XXX.XXX-4 · Ingreso 03/2020 · Legajo ${100+ix}<br><span style="color:var(--muted);font-size:12px">Período abonado: Julio 2026 (mensual) · Depósito en cuenta sueldo — Banco Galicia · Acreditación: 31/07/2026</span>`;
+    const rows = e.rows || [['Sueldo básico',Math.round(e.b*.78)],['Antigüedad',Math.round(e.b*.06)],['Presentismo 8,33%',Math.round(e.b*.09)],['Conceptos variables',Math.round(e.b*.07)]];
+    const ded = e.ded || [['Jubilación 11%',-Math.round(e.b*.11)],['Ley 19.032 (INSSJP) 3%',-Math.round(e.b*.03)],['Obra social 3%',-Math.round(e.b*.03)],['Otros aportes / retenciones',-(e.d-Math.round(e.b*.17))]];
+    let h='<tr><th style="padding:8px 14px">Concepto</th><th class="r" style="padding:8px 14px">Haberes</th><th class="r" style="padding:8px 14px">Deducciones</th></tr>';
+    rows.forEach(r=>h+=`<tr><td>${r[0]}</td><td class="r num">${fmt.format(r[1])}</td><td></td></tr>`);
+    ded.forEach(r=>h+=`<tr><td>${r[0]}</td><td></td><td class="r num">${fmt.format(r[1])}</td></tr>`);
+    h+=`<tr class="neto"><td>NETO A COBRAR</td><td></td><td class="r num">${fmt.format(e.b-e.d)}</td></tr>`;
+    $('#m-rows').innerHTML=h;
+    $('#ov').classList.add('on');
+    document.body.style.overflow='hidden';
+  }
+  function showFinal(e){
+    $('#m-period').textContent='Liquidación final — Julio 2026';
+    $('#m-title').textContent='Liquidación final asistida — '+e.n;
+    $('#m-emp').innerHTML=`<b>${e.n}</b> · ${e.c} &nbsp;·&nbsp; CUIL 20-XX.XXX.XXX-7 · Ingreso 03/2021 · Legajo 107<br><span style="color:var(--muted);font-size:12px">Motivo de baja: <b>Renuncia</b> con preaviso otorgado · Último día trabajado: 20/07/2026 · Revisión guiada antes de aprobar</span>`;
+    let h='<tr><th style="padding:8px 14px">Concepto</th><th class="r" style="padding:8px 14px">Haberes</th><th class="r" style="padding:8px 14px">Deducciones</th></tr>';
+    h+='<tr><td colspan="3" style="background:#F5F6F8;font-weight:600;font-size:12px">Conceptos incluidos</td></tr>';
+    h+=`<tr><td>Haberes por días trabajados (1 al 20/07)</td><td class="r num">${fmt.format(1276000)}</td><td></td></tr>`;
+    h+=`<tr><td>SAC proporcional 2º semestre</td><td class="r num">${fmt.format(531700)}</td><td></td></tr>`;
+    h+=`<tr><td>Vacaciones proporcionales no gozadas + plus (art. 156 — indemnizatorio, sin aportes)</td><td class="r num">${fmt.format(625400)}</td><td></td></tr>`;
+    h+='<tr><td colspan="3" style="background:#F5F6F8;font-weight:600;font-size:12px">No corresponden por tratarse de una renuncia</td></tr>';
+    h+='<tr><td style="color:var(--muted)">Indemnización por antigüedad (art. 245) — solo despido sin causa</td><td class="r" style="color:var(--muted)">—</td><td></td></tr>';
+    h+='<tr><td style="color:var(--muted)">Indemnización sustitutiva de preaviso — el preaviso fue otorgado</td><td class="r" style="color:var(--muted)">—</td><td></td></tr>';
+    h+='<tr><td style="color:var(--muted)">Integración del mes de despido — no aplica</td><td class="r" style="color:var(--muted)">—</td><td></td></tr>';
+    h+=`<tr><td>Retenciones sobre conceptos remunerativos (17,5%)</td><td></td><td class="r num">${fmt.format(-316348)}</td></tr>`;
+    h+=`<tr class="neto"><td>NETO LIQUIDACIÓN FINAL</td><td></td><td class="r num">${fmt.format(2433100-316348)}</td></tr>`;
+    $('#m-rows').innerHTML=h;
+    $('#ov').classList.add('on');
+    document.body.style.overflow='hidden';
+  }
+  function hideModal(){$('#ov').classList.remove('on');document.body.style.overflow=''}
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')hideModal()});
+
+  // ---------- downloads (demo) ----------
+  function dl(kind){
+    const files={
+      f931:['F931_202607_30712345673.txt','REGISTRO;CUIL;REM1;REM2;APORTES;CONTRIB\n01;27XXXXXXXX4;2214300;2214300;376431;581254\n(demo — 142 registros)'],
+      lsd:['LSD_202607_hojas_moviles.txt','LIBRO DE SUELDOS DIGITAL — JULIO 2026\nEmpleador: Mandarine Travel S.A. (demo)\n142 registros — mapeo 1:1 con la corrida cerrada'],
+      banco:['ACRED_GALICIA_202607.txt','CBU;IMPORTE;CUIL\n00700999...;1815726;27XXXXXXXX4\n(demo — 118 registros Galicia)'],
+      asiento:['ASIENTO_SUELDOS_202607.csv','cuenta,descripcion,debe,haber\n641001,Sueldos y jornales,312400000,\n241001,Sueldos a pagar,,228700000\n241002,Cargas sociales a pagar,,83700000\n(demo)'],
+    }[kind];
+    const blob=new Blob([files[1]],{type:'text/plain'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=files[0]; a.click();
+    URL.revokeObjectURL(a.href);
+    toast('Archivo de demostración descargado: '+files[0]);
+  }
+
+  // ---------- guided tour ----------
+  const TOUR=[
+    {v:null, t:'Bienvenido al módulo Payroll', p:'El ciclo completo de la nómina dentro de Humand: novedades, cálculo, aprobación, recibos y salidas legales. Recorrido de 60 segundos.'},
+    {v:'dash', sel:'#card-nov', t:'Las novedades llegan solas', p:'6 de las 8 novedades del período se importaron automáticamente de Ausencias, Turnos y Usuarios. Nadie las tipeó. Este es el diferencial del módulo.'},
+    {v:'dash', sel:'#callout-paritaria', t:'Compliance as a service', p:'La paritaria de julio ya está aplicada en las escalas. Humand mantiene los parámetros legales al día, tu equipo no carga nada.'},
+    {v:'run', sel:'#stepper', t:'El proceso en 5 pasos', p:'Novedades, cálculo, revisión con comparador, aprobación y cierre. La población se define con la Segmentación de Humand: toda la organización o un segmento.'},
+    {v:'ficha', sel:'#ficha-card', t:'La ficha salarial', p:'Los datos que alimentan el cálculo extienden el legajo existente: encuadre, básico según escala, SiRADIG y CBU. Campos tipados y validados.'},
+    {v:null, t:'Ahora hacelo vos', p:'Confirmá las 2 novedades pendientes, ejecutá el cálculo y mirá el comparador. Al aprobar y cerrar se generan los recibos y los archivos legales.', last:1},
+  ];
+  let ti=0, hlEl=null, cardEl=null;
+  function startTour(){
+    ti=0;
+    if(!hlEl){
+      hlEl=document.createElement('div'); hlEl.className='tour-hl';
+      cardEl=document.createElement('div'); cardEl.className='tour-card';
+      document.body.append(hlEl,cardEl);
+    }
+    showTourStep();
+  }
+  function endTour(goRun){
+    if(hlEl){hlEl.remove();cardEl.remove();hlEl=cardEl=null;}
+    try{localStorage.setItem('pk_tour','1')}catch(e){}
+    if(goRun){go('dash');}
+  }
+  function showTourStep(){
+    const s=TOUR[ti];
+    if(s.v) go(s.v);
+    setTimeout(()=>{
+      let r=null;
+      if(s.sel){
+        const el=document.querySelector(s.sel);
+        if(el){ el.scrollIntoView({block:'center'}); r=el.getBoundingClientRect(); }
+      }
+      if(r){ hlEl.style.cssText=`left:${r.left-6}px;top:${r.top-6}px;width:${r.width+12}px;height:${r.height+12}px`; }
+      else { hlEl.style.cssText='left:50vw;top:42vh;width:0;height:0'; }
+      cardEl.innerHTML=`<h4>${s.t}</h4><p>${s.p}</p><div class="tour-foot"><span class="tour-step">${ti+1} de ${TOUR.length}</span><button class="btn btn-o" style="padding:6px 12px;font-size:13px" onclick="endTour(false)">Saltar</button>${ti>0?'<button class="btn btn-o" style="padding:6px 12px;font-size:13px" onclick="ti--;showTourStep()">Anterior</button>':''}<button class="btn btn-p" style="padding:6px 14px;font-size:13px" onclick="${s.last?'endTour(true)':'ti++;showTourStep()'}">${s.last?'Empezar →':'Siguiente'}</button></div>`;
+      const cw=340, ch=cardEl.offsetHeight||180;
+      let cx,cy;
+      if(r){
+        cx=Math.min(Math.max(r.left,16), innerWidth-cw-16);
+        cy=(r.bottom+14+ch<innerHeight)? r.bottom+14 : r.top-ch-14;
+        if(cy<16) cy=16;
+      } else { cx=(innerWidth-cw)/2; cy=innerHeight*0.42-ch/2; }
+      cardEl.style.left=cx+'px'; cardEl.style.top=cy+'px';
+    }, s.v?380:60);
+  }
+  try{ if(!localStorage.getItem('pk_tour')) setTimeout(startTour,700); }catch(e){ setTimeout(startTour,700); }
+
+  // ---------- toast ----------
+  let tt;
+  function toast(msg){
+    const t=$('#toast'); t.textContent=msg; t.classList.add('on');
+    clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2600);
+  }
+</script>
